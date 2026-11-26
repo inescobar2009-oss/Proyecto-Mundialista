@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Archivo Kinesis</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sidebar de navegación oscura (abeto) + área de trabajo clara; en móvil la barra pasa arriba */
+:root {
+  --bg: #F2F5F4;
+  --surface: #FFFFFF;
+  --surface-2: #E9EFEC;
+  --ink: #13201D;
+  --muted: #5B6965;
+  --line: #D6DFDB;
+  --accent: #1E5A4C;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DBE9E3;
+  --brass: #9A7733;
+  --recovery: #35678A;
+  --recovery-soft: #DCE7EF;
+  --good: #2C7A4D;
+  --warn: #A9681F;
+  --bad: #A5413A;
+  --side-bg: #0F2621;
+  --side-fg: #C9D7D2;
+  --side-dim: #7F9690;
+  --side-active: #1C3E36;
+  --shadow: 0 1px 2px rgba(15,38,33,.06), 0 8px 24px rgba(15,38,33,.06);
+  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1412; --surface: #141D1A; --surface-2: #1A2521; --ink: #E5ECE9; --muted: #92A29C;
+    --line: #26332E; --accent: #72BBA6; --accent-ink: #0D1412; --accent-soft: #1C3832; --brass: #D4B068;
+    --recovery: #82ACCA; --recovery-soft: #1B2C38; --good: #6DC18F; --warn: #E2A35B; --bad: #E47D73;
+    --side-bg: #091110; --side-fg: #BCCAC5; --side-dim: #6E827C; --side-active: #16302A;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1412; --surface: #141D1A; --surface-2: #1A2521; --ink: #E5ECE9; --muted: #92A29C;
+  --line: #26332E; --accent: #72BBA6; --accent-ink: #0D1412; --accent-soft: #1C3832; --brass: #D4B068;
+  --recovery: #82ACCA; --recovery-soft: #1B2C38; --good: #6DC18F; --warn: #E2A35B; --bad: #E47D73;
+  --side-bg: #091110; --side-fg: #BCCAC5; --side-dim: #6E827C; --side-active: #16302A;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14.5px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+/* Sidebar */
+.side { background: var(--side-bg); color: var(--side-fg); padding-block: 28px 20px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: 18px; display: flex; flex-direction: column; gap: 28px; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 12px; padding-inline: 6px; }
+.brand-mark { width: 38px; height: 38px; flex: none; }
+.brand-name { font-family: var(--font-display); font-size: 25px; font-weight: 600; color: #F1F5F3; line-height: 1; letter-spacing: .01em; }
+.brand-sub { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--side-dim); margin-top: 4px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--side-fg); font-weight: 500; font-size: 14px; white-space: nowrap; }
+.nav button svg { width: 18px; height: 18px; flex: none; opacity: .8; }
+.nav button:hover { background: rgba(255,255,255,.04); }
+.nav button[aria-current="page"] { background: var(--side-active); color: #F1F5F3; }
+.nav button[aria-current="page"] svg { opacity: 1; color: #8FD0BC; }
+.nav button:focus-visible { outline: 2px solid #8FD0BC; outline-offset: 2px; }
+.nav .count { margin-left: auto; font-size: 11.5px; color: var(--side-dim); font-variant-numeric: tabular-nums; }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12px; color: var(--side-dim); }
+.store-state { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+.store-state .dot { width: 7px; height: 7px; border-radius: 50%; background: #8FD0BC; margin-top: 5px; flex: none; }
+.store-state.local .dot { background: #D4B068; }
+.store-state.wait .dot { background: var(--side-dim); }
+.side-actions { display: flex; gap: 6px; }
+.side-actions button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 7px 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; color: var(--side-fg); font-size: 12px; }
+.side-actions button:hover { background: rgba(255,255,255,.05); }
+.side-actions button:focus-visible { outline: 2px solid #8FD0BC; }
+
+/* Main */
+.main { min-width: 0; padding-block: 36px 64px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.title { font-family: var(--font-display); font-weight: 600; font-size: clamp(32px, 4vw, 44px); line-height: 1.05; letter-spacing: -.005em; margin-top: 6px; }
+.lede { color: var(--muted); max-width: 62ch; margin-top: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 9px 14px; font-weight: 600; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.btn svg { width: 16px; height: 16px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding-inline: 8px; }
+.btn.ghost:hover { color: var(--ink); background: var(--surface-2); }
+.btn.danger { color: var(--bad); }
+.btn.sm { padding: 6px 10px; font-size: 12.5px; }
+.btn:focus-visible, .chip:focus-visible, .card-link:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .region:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.panel-h h2 { font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+.panel-b { padding: 16px 20px; }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.stat { padding: 18px 20px; border-left: 1px solid var(--line); min-width: 0; }
+.stat:first-child { border-left: 0; }
+.stat .k { font-size: 12px; color: var(--muted); font-weight: 600; }
+.stat .v { font-family: var(--font-display); font-size: 40px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; margin-top: 4px; }
+.stat .s { font-size: 12px; color: var(--muted); }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill.rec { background: var(--recovery-soft); color: var(--recovery); }
+.pill.plain { background: var(--surface-2); color: var(--muted); }
+.pill.plain::before { display: none; }
+.pill.status-pausa { background: transparent; border: 1px solid var(--line); color: var(--warn); }
+.pill.status-alta { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.tag { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 5px; background: var(--surface-2); color: var(--muted); font-weight: 500; }
+.tag.cat { color: var(--brass); background: transparent; border: 1px solid var(--line); font-weight: 600; letter-spacing: .02em; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; }
+.rows .date { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.rows .date b { display: block; font-family: var(--font-display); font-size: 22px; color: var(--ink); font-weight: 600; }
+.rows .main-t { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .sub { font-size: 12.5px; color: var(--muted); }
+.link { all: unset; cursor: pointer; font-weight: 600; }
+.link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.link:focus-visible { outline: 2px solid var(--accent); }
+
+.eva { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.eva b { color: var(--ink); }
+
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; gap: 12px; align-items: center; font-size: 13px; }
+.bar-track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+.bar-row .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.deltas { list-style: none; margin: 0; padding: 0; }
+.deltas li { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 12px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); }
+.deltas li:first-child { border-top: 0; }
+.delta { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; text-align: right; }
+.delta.up { color: var(--good); }
+.delta.down { color: var(--bad); }
+.delta.flat { color: var(--muted); }
+.spark { width: 84px; height: 28px; display: block; }
+
+/* Toolbar */
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.search { position: relative; flex: 1 1 240px; min-width: 0; }
+.search input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 3px; gap: 2px; }
+.seg button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.seg button:focus-visible { outline: 2px solid var(--accent); }
+select.sel { padding: 9px 30px 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); max-width: 100%; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { all: unset; cursor: pointer; font-size: 12.5px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-weight: 600; background: var(--surface); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Client cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card-link { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+.card-link:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.who { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 18px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.avatar.rec { background: var(--recovery-soft); color: var(--recovery); }
+.who .n { font-weight: 700; font-size: 15.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who .m { font-size: 12.5px; color: var(--muted); }
+.goal { color: var(--muted); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; }
+.meta { display: flex; gap: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.meta b { color: var(--ink); font-weight: 600; }
+
+/* Exercise cards */
+.ex-card h3 { font-size: 16px; font-weight: 700; }
+.ex-card .desc { color: var(--muted); font-size: 13.5px; }
+.ex-card .cues { font-size: 12.5px; border-left: 2px solid var(--brass); padding-left: 10px; color: var(--ink); }
+.ex-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ex-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; flex-wrap: wrap; }
+.dose { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); }
+
+/* Client detail */
+.back { all: unset; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.back:hover { color: var(--ink); }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0; }
+.fact { padding: 14px 20px; border-top: 1px solid var(--line); min-width: 0; }
+.fact .k { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.fact .v { margin-top: 3px; overflow-wrap: anywhere; }
+.notes { padding: 14px 20px; border-top: 1px solid var(--line); color: var(--muted); white-space: pre-wrap; }
+
+details.sess { border-top: 1px solid var(--line); }
+details.sess:first-child { border-top: 0; }
+details.sess summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 74px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 12px 20px; }
+details.sess summary::-webkit-details-marker { display: none; }
+details.sess summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+details.sess summary .chev { width: 16px; height: 16px; color: var(--muted); transition: transform .15s; }
+details.sess[open] summary .chev { transform: rotate(90deg); }
+.sess-body { padding: 0 20px 16px; display: flex; flex-direction: column; gap: 10px; }
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--surface-2); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sess-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font-family: var(--font-body); font-size: 11px; }
+.chart .grid-l { stroke: var(--line); stroke-width: 1; }
+.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ar { fill: var(--accent); fill-opacity: .1; stroke: none; }
+.chart .pt { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.chart .pt.last { fill: var(--accent); }
+.chart .lbl { fill: var(--ink); font-weight: 700; font-size: 12px; }
+
+/* Body map */
+.body-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 20px 12px 12px; }
+.fig { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.fig svg { width: 100%; max-width: 210px; height: auto; }
+.fig .cap { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.silhouette { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
+.region { fill: var(--accent); stroke: var(--surface); stroke-width: 2; cursor: pointer; transition: fill-opacity .15s; }
+.region.h0 { fill-opacity: .08; }
+.region.h1 { fill-opacity: .25; }
+.region.h2 { fill-opacity: .45; }
+.region.h3 { fill-opacity: .7; }
+.region:hover { fill-opacity: .85; }
+.region.sel { fill: var(--brass); fill-opacity: .95; }
+.legend { display: flex; gap: 14px; align-items: center; justify-content: center; font-size: 11.5px; color: var(--muted); padding: 0 16px 16px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; background: var(--accent); margin-right: 5px; vertical-align: -1px; }
+.part-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.mini-list { list-style: none; margin: 0; padding: 0; }
+.mini-list li { padding: 11px 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.mini-list li:first-child { border-top: 0; }
+.mini-list .t { font-weight: 600; min-width: 0; }
+.mini-list .d { font-size: 12.5px; color: var(--muted); }
+
+/* Empty / loading */
+.empty { text-align: center; padding: 44px 24px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty h3 { font-family: var(--font-display); font-size: 24px; color: var(--ink); font-weight: 600; }
+.empty p { max-width: 46ch; margin: 0; }
+.empty svg { width: 44px; height: 44px; color: var(--accent); opacity: .7; }
+.note-bar { font-size: 13px; padding: 10px 14px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+
+/* Modal */
+dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(9,20,17,.45); backdrop-filter: blur(2px); }
+.m-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.m-head h2 { font-family: var(--font-display); font-size: 26px; font-weight: 600; }
+.m-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+.m-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--surface); }
+.f-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.f-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.field input, .field select, .field textarea { padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; }
+.field textarea { resize: vertical; min-height: 72px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; background: var(--bg); }
+.checks input { accent-color: var(--accent); margin: 0; }
+.checks label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.ex-rows { display: flex; flex-direction: column; gap: 8px; }
+.ex-row { display: grid; grid-template-columns: minmax(0, 2.2fr) 64px 72px 84px minmax(0, 1.4fr) 34px; gap: 6px; align-items: center; }
+.ex-row input, .ex-row select { padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); width: 100%; min-width: 0; font-size: 13px; }
+.ex-row-h { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.icon-btn { all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); }
+.icon-btn:hover { background: var(--surface-2); color: var(--bad); }
+.icon-btn:focus-visible { outline: 2px solid var(--accent); }
+.icon-btn svg { width: 16px; height: 16px; }
+
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 960px) {
+  .cols, .body-layout { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { position: sticky; top: env(safe-area-inset-top, 0px); height: auto; z-index: 20; flex-direction: column; gap: 10px; padding-block: 12px 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--side-bg); }
+  .brand-mark { width: 30px; height: 30px; }
+  .brand-name { font-size: 21px; }
+  .brand-sub { display: none; }
+  .brand { justify-content: space-between; padding: 0; }
+  .nav { flex-direction: row; overflow-x: auto; gap: 4px; scrollbar-width: none; margin-inline: -4px; }
+  .nav button { padding: 8px 11px; font-size: 13px; }
+  .nav .count { display: none; }
+  .side-foot { display: none; }
+  .mobile-tools { display: flex !important; }
+  .main { padding-block: 22px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
+@media (max-width: 560px) {
+  .f-grid, .f-grid.three { grid-template-columns: minmax(0, 1fr); }
+  .ex-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ex-row > :first-child { grid-column: 1 / -1; }
+  .ex-row > .note-in { grid-column: 1 / 3; }
+  .ex-row-h { display: none; }
+  .rows li { grid-template-columns: 56px minmax(0, 1fr); }
+  .rows li > :last-child { grid-column: 2; }
+  details.sess summary { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  details.sess summary .hide-s { display: none; }
+  .stat .v { font-size: 32px; }
+  .figures { grid-template-columns: 1fr 1fr; padding-inline: 4px; }
+  .bar-row { grid-template-columns: 92px minmax(0, 1fr) 24px; }
+}
+.mobile-tools { display: none; gap: 6px; }
+.mobile-tools button { all: unset; cursor: pointer; font-size: 12px; color: var(--side-fg); border: 1px solid rgba(255,255,255,.14); border-radius: 6px; padding: 5px 9px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div style="display:flex;align-items:center;gap:12px">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="none" stroke="#8FD0BC" stroke-width="1.5"/><path d="M11 26c3-1 5-4 6-8s3-7 6-7 4 3 3 6-3 5-1 8 4 2 5 1" fill="none" stroke="#F1F5F3" stroke-width="2" stroke-linecap="round"/><circle cx="23" cy="9.5" r="2.2" fill="#D4B068"/></svg>
+        <div><div class="brand-name">Kinesis</div><div class="brand-sub">Archivo de clientes</div></div>
+      </div>
+      <div class="mobile-tools"><button type="button" data-action="export">Exportar</button><button type="button" data-action="import">Importar</button></div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Secciones"></nav>
+    <div class="side-foot">
+      <div class="store-state wait" id="store-state"><span class="dot"></span><span id="store-text">Conectando…</span></div>
+      <div class="side-actions"><button type="button" data-action="export">Exportar copia</button><button type="button" data-action="import">Importar</button></div>
+    </div>
+  </aside>
+  <main class="main"><div class="wrap" id="view"></div></main>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Catálogos ---------- */
+  const PARTS = [
+    { id: 'cuello', label: 'Cuello' }, { id: 'hombros', label: 'Hombros' }, { id: 'pecho', label: 'Pecho' },
+    { id: 'espalda', label: 'Espalda alta' }, { id: 'lumbar', label: 'Zona lumbar' }, { id: 'brazos', label: 'Brazos' },
+    { id: 'core', label: 'Core / abdomen' }, { id: 'cadera', label: 'Cadera' }, { id: 'gluteos', label: 'Glúteos' },
+    { id: 'muslos', label: 'Muslos' }, { id: 'rodilla', label: 'Rodilla' }, { id: 'pierna', label: 'Pierna / gemelos' },
+    { id: 'tobillo', label: 'Tobillo y pie' }
+  ];
+  const PART = Object.fromEntries(PARTS.map(p => [p.id, p.label]));
+  const CATS = ['Fuerza', 'Movilidad', 'Estabilidad', 'Estiramiento', 'Rehabilitación', 'Propiocepción', 'Cardio'];
+  const KINDS = { entrenamiento: 'Entrenamiento', recuperacion: 'Recuperación' };
+  const STATUS = { activo: 'Activo', pausa: 'En pausa', alta: 'Alta' };
+  const COMMON_METRICS = ['Dolor (EVA)', 'Rango de movimiento', 'Flexión de rodilla', 'Equilibrio monopodal', 'Sentadilla (carga)', 'Peso muerto (carga)', 'Plancha (tiempo)', 'Peso corporal', 'Perímetro de muslo', 'Test de sentarse y levantarse'];
+
+  const STARTER = [
+    ['Sentadilla goblet', ['muslos', 'gluteos'], 'Fuerza', 'Kettlebell o mancuerna', '3 × 10', 'Sentadilla sujetando la pesa a la altura del pecho, bajando con control hasta romper la paralela.', 'Rodillas en línea con la punta del pie. Tronco erguido, talones apoyados.'],
+    ['Peso muerto rumano', ['gluteos', 'muslos', 'lumbar'], 'Fuerza', 'Barra o mancuernas', '3 × 8', 'Bisagra de cadera con rodillas semiflexionadas, la carga baja pegada a las piernas.', 'Columna neutra. Llevar la cadera atrás, no redondear la espalda.'],
+    ['Puente de glúteo', ['gluteos', 'core'], 'Fuerza', 'Peso corporal', '3 × 12', 'Tumbado boca arriba, elevar la pelvis apretando glúteos hasta alinear hombros, cadera y rodillas.', 'Pausa de 2 s arriba. Evitar hiperextender la zona lumbar.'],
+    ['Plancha frontal', ['core'], 'Estabilidad', 'Esterilla', '3 × 30 s', 'Apoyo en antebrazos y puntas de los pies manteniendo el cuerpo alineado.', 'Ombligo hacia dentro, glúteos activos. Respiración continua.'],
+    ['Dead bug', ['core', 'lumbar'], 'Estabilidad', 'Esterilla', '3 × 8 por lado', 'Boca arriba, extender brazo y pierna contrarios sin despegar la zona lumbar del suelo.', 'Movimiento lento. Exhalar al extender.'],
+    ['Bird dog', ['lumbar', 'core'], 'Estabilidad', 'Esterilla', '3 × 8 por lado', 'En cuadrupedia, extender brazo y pierna contrarios manteniendo la pelvis estable.', 'No rotar la cadera. Mirada al suelo.'],
+    ['Remo con banda elástica', ['espalda', 'brazos'], 'Fuerza', 'Banda elástica', '3 × 12', 'Tirar de la banda hacia el abdomen juntando las escápulas.', 'Hombros lejos de las orejas. Codos pegados al cuerpo.'],
+    ['Press de pecho con mancuernas', ['pecho', 'brazos', 'hombros'], 'Fuerza', 'Mancuernas y banco', '3 × 10', 'Empuje vertical tumbado en banco, bajando hasta la altura del pecho.', 'Escápulas retraídas. Codos a unos 45° del tronco.'],
+    ['Rotación externa de hombro', ['hombros'], 'Rehabilitación', 'Banda elástica', '3 × 15', 'Codo a 90° pegado al costado, rotar el antebrazo hacia fuera contra la banda.', 'Toalla bajo el brazo. Sin dolor; resistencia ligera.'],
+    ['Péndulo de Codman', ['hombros'], 'Rehabilitación', 'Ninguno', '2 × 1 min', 'Inclinado con apoyo, dejar colgar el brazo y trazar pequeños círculos relajados.', 'El movimiento lo genera el tronco, no el hombro.'],
+    ['Isometría de cuádriceps', ['rodilla', 'muslos'], 'Rehabilitación', 'Toalla enrollada', '5 × 10 s', 'Sentado con la pierna extendida, presionar la toalla bajo la rodilla contrayendo el cuádriceps.', 'Mantener 10 s. Útil en fases iniciales posquirúrgicas.'],
+    ['Step-down excéntrico', ['rodilla', 'muslos'], 'Rehabilitación', 'Escalón', '3 × 8', 'Desde un escalón, bajar lentamente el talón contrario al suelo controlando la rodilla.', 'Rodilla alineada sobre el pie. Bajada en 3 s.'],
+    ['Elevación de talones', ['pierna', 'tobillo'], 'Fuerza', 'Escalón', '3 × 15', 'De pie, subir sobre las puntas y bajar despacio, puede hacerse al borde de un escalón.', 'Rango completo. Progresar a una pierna.'],
+    ['Equilibrio monopodal', ['tobillo', 'rodilla'], 'Propiocepción', 'Superficie inestable opcional', '3 × 30 s', 'Mantener el apoyo sobre una pierna; progresar con ojos cerrados o superficie inestable.', 'Rodilla ligeramente flexionada. Registrar tiempo como mejora.'],
+    ['Alfabeto de tobillo', ['tobillo'], 'Movilidad', 'Ninguno', '2 series', 'Sentado, dibujar las letras del abecedario con la punta del pie.', 'Movimiento amplio y sin dolor.'],
+    ['Gato-camello', ['lumbar', 'espalda'], 'Movilidad', 'Esterilla', '2 × 10', 'En cuadrupedia, alternar flexión y extensión de la columna de forma segmentada.', 'Sincronizar con la respiración.'],
+    ['Estiramiento de flexores de cadera', ['cadera'], 'Estiramiento', 'Esterilla', '3 × 30 s', 'En posición de caballero, adelantar la pelvis hasta notar estiramiento en la cadera de atrás.', 'Retroversión pélvica, glúteo activo.'],
+    ['Almeja con banda', ['cadera', 'gluteos'], 'Rehabilitación', 'Banda elástica', '3 × 15', 'De lado con rodillas flexionadas, abrir la rodilla superior contra la banda.', 'Pelvis quieta. Pies juntos.'],
+    ['Retracción cervical', ['cuello'], 'Rehabilitación', 'Ninguno', '3 × 10', 'Llevar la barbilla hacia atrás formando “doble mentón”, sin inclinar la cabeza.', 'Mantener 3 s. Hombros relajados.'],
+    ['Bicicleta estática', ['muslos', 'rodilla'], 'Cardio', 'Bicicleta', '15–20 min', 'Pedaleo continuo a intensidad moderada, útil como calentamiento o trabajo aeróbico.', 'Ajustar el sillín: rodilla casi extendida abajo.']
+  ];
+
+  /* ---------- Estado ---------- */
+  const COLS = ['clients', 'exercises', 'sessions', 'progress'];
+  const data = { clients: {}, exercises: {}, sessions: {}, progress: {} };
+  const ui = { view: 'panel', clientId: null, q: '', kind: 'todos', status: 'todos', exPart: '', exCat: '', part: 'rodilla', progClient: '', metric: {} };
+  let mode = 'loading';
+  let db = null, downloads = null;
+  let loaded = {};
+  let slowNote = false;
+
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const pad = n => String(n).padStart(2, '0');
+  const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const toDate = iso => new Date((iso || todayISO()) + 'T00:00:00');
+  const fmtDate = iso => iso ? toDate(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const fmtNum = n => (Math.round(n * 100) / 100).toLocaleString('es');
+  const list = col => Object.values(data[col]);
+  const nEj = n => n + (n === 1 ? ' ejercicio' : ' ejercicios');
+  const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
+
+  /* ---------- Almacenamiento ---------- */
+  const LS_KEY = 'kinesis-archivo-v1';
+  function loadLocal() {
+    try { const raw = localStorage.getItem(LS_KEY); if (raw) { const o = JSON.parse(raw); COLS.forEach(c => { data[c] = o[c] || {}; }); } } catch (e) { /* sin almacenamiento */ }
+  }
+  function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) { toast('Este navegador no permite guardar datos.'); } }
+
+  async function put(col, obj) {
+    data[col][obj.id] = obj; render();
+    if (mode === 'cloud') {
+      try { await db.collection(col).doc(obj.id).set(obj); }
+      catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Se alcanzó el límite de almacenamiento.' : 'No se pudo guardar. Inténtalo de nuevo.'); }
+    } else saveLocal();
+  }
+  async function del(col, id) {
+    delete data[col][id]; render();
+    if (mode === 'cloud') { try { await db.collection(col).doc(id).delete(); } catch (e) { toast('No se pudo eliminar.'); } }
+    else saveLocal();
+  }
+
+  async function initStore() {
+    let cl = window.claude && typeof window.claude.use === 'function' ? window.claude : null;
+    if (!cl) { await new Promise(r => setTimeout(r, 400)); cl = window.claude && typeof window.claude.use === 'function' ? window.claude : null; }
+    if (cl) { try { db = await cl.use('db'); } catch (e) { db = null; } try { downloads = await cl.use('downloads'); } catch (e) { downloads = null; } }
+    if (db) {
+      mode = 'cloud';
+      const timer = setTimeout(() => { slowNote = true; render(); }, 10000);
+      COLS.forEach(col => {
+        db.collection(col).onSnapshot(snap => {
+          const next = {};
+          snap.docs.forEach(d => { const v = d.data(); if (v) next[d.id] = Object.assign({}, v, { id: d.id }); });
+          data[col] = next;
+          if (!snap.metadata.fromCache) loaded[col] = true;
+          if (COLS.every(c => loaded[c])) { clearTimeout(timer); slowNote = false; }
+          render();
+        }, err => { clearTimeout(timer); loaded[col] = true; toast('No se pudo leer el archivo (' + (err && err.code || 'error') + ').'); render(); });
+      });
+    } else { mode = 'local'; loadLocal(); }
+    render();
+  }
+
+  /* ---------- Iconos ---------- */
+  const I = {
+    panel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+    clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>',
+    ejercicios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
+    cuerpo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="4.5" r="2.2"/><path d="M5 9l7-1.5L19 9M12 7.5V14M12 14l-3 7M12 14l3 7"/></svg>',
+    mejoras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17l5.5-5.5 4 4L21 7"/><path d="M15 7h6v6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>',
+    left: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>'
+  };
+
+  /* ---------- Cálculos ---------- */
+  function clientSessions(id) { return list('sessions').filter(s => s.clientId === id).sort((a, b) => (b.date || '').localeCompare(a.date || '')); }
+  function clientProgress(id) { return list('progress').filter(p => p.clientId === id).sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
+  function lastSession(id) { return clientSessions(id)[0]; }
+  function metricSeries(clientId) {
+    const m = {};
+    clientProgress(clientId).forEach(p => { const k = p.metric || 'Sin nombre'; (m[k] = m[k] || []).push(p); });
+    return m;
+  }
+  function deltaInfo(series) {
+    if (!series.length) return null;
+    const first = series[0], last = series[series.length - 1];
+    const diff = Number(last.value) - Number(first.value);
+    const better = last.better === 'down' ? diff < 0 : diff > 0;
+    const pct = Number(first.value) !== 0 ? Math.abs(diff / Number(first.value)) * 100 : null;
+    return { first, last, diff, better: diff === 0 ? null : better, pct, unit: last.unit || '' };
+  }
+  function partCounts(days) {
+    const counts = Object.fromEntries(PARTS.map(p => [p.id, 0]));
+    const since = days ? Date.now() - days * 864e5 : 0;
+    list('sessions').forEach(s => {
+      if (toDate(s.date).getTime() < since) return;
+      (s.items || []).forEach(it => { const ex = data.exercises[it.exerciseId]; (ex ? ex.parts || [] : []).forEach(p => { if (p in counts) counts[p]++; }); });
+    });
+    return counts;
+  }
+  function exerciseCountByPart() {
+    const c = Object.fromEntries(PARTS.map(p => [p.id, 0]));
+    list('exercises').forEach(e => (e.parts || []).forEach(p => { if (p in c) c[p]++; }));
+    return c;
+  }
+
+  /* ---------- Gráficos ---------- */
+  function niceStep(range, count) {
+    const raw = range / Math.max(1, count); const mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+    const n = raw / mag; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
+  }
+  function lineChart(series, unit) {
+    const W = 440, H = 200, L = 34, R = 56, T = 14, B = 26;
+    const pts = series.map(p => ({ t: toDate(p.date).getTime(), v: Number(p.value), d: p.date }));
+    let vmin = Math.min(...pts.map(p => p.v)), vmax = Math.max(...pts.map(p => p.v));
+    if (vmin === vmax) { vmin -= 1; vmax += 1; }
+    const step = niceStep(vmax - vmin, 4);
+    const lo = Math.floor(vmin / step) * step, hi = Math.ceil(vmax / step) * step;
+    const tmin = Math.min(...pts.map(p => p.t)), tmax = Math.max(...pts.map(p => p.t));
+    const x = t => tmax === tmin ? L + (W - L - R) / 2 : L + (t - tmin) / (tmax - tmin) * (W - L - R);
+    const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    let g = '';
+    for (let v = lo; v <= hi + step / 2; v += step) {
+      g += '<line class="grid-l" x1="' + L + '" x2="' + (W - R + 10) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>' +
+        '<text x="' + (L - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + esc(fmtNum(v)) + '</text>';
+    }
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
+    const area = line + ' L' + x(pts[pts.length - 1].t).toFixed(1) + ' ' + (H - B) + ' L' + x(pts[0].t).toFixed(1) + ' ' + (H - B) + ' Z';
+    const dots = pts.map((p, i) => '<circle class="pt' + (i === pts.length - 1 ? ' last' : '') + '" cx="' + x(p.t).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 5 : 3.5) + '"><title>' + esc(fmtDate(p.d) + ': ' + fmtNum(p.v) + ' ' + (unit || '')) + '</title></circle>').join('');
+    const lp = pts[pts.length - 1];
+    const xl = '<text x="' + x(pts[0].t).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (pts.length > 1 ? 'start' : 'middle') + '">' + esc(fmtDate(pts[0].d)) + '</text>' +
+      (pts.length > 1 ? '<text x="' + x(lp.t).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="end">' + esc(fmtDate(lp.d)) + '</text>' : '');
+    const lbl = '<text class="lbl" x="' + (x(lp.t) + 10).toFixed(1) + '" y="' + (y(lp.v) + 4).toFixed(1) + '">' + esc(fmtNum(lp.v) + (unit ? ' ' + unit : '')) + '</text>';
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución">' + g + (pts.length > 1 ? '<path class="ar" d="' + area + '"/><path class="ln" d="' + line + '"/>' : '') + dots + xl + lbl + '</svg>';
+  }
+  function sparkline(series) {
+    const W = 84, H = 28, vals = series.map(p => Number(p.value));
+    if (vals.length < 2) return '<svg class="spark" viewBox="0 0 84 28"><circle cx="42" cy="14" r="3" fill="var(--accent)"/></svg>';
+    const lo = Math.min(...vals), hi = Math.max(...vals), rng = hi - lo || 1;
+    const p = vals.map((v, i) => [(2 + i / (vals.length - 1) * (W - 6)), (3 + (hi - v) / rng * (H - 6))]);
+    const last = p[p.length - 1];
+    return '<svg class="spark" viewBox="0 0 84 28" aria-hidden="true"><path d="' + p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.6" fill="var(--accent)"/></svg>';
+  }
+  function deltaHTML(d) {
+    if (!d || d.first === d.last) return '<span class="delta flat">1 registro</span>';
+    const cls = d.better === null ? 'flat' : d.better ? 'up' : 'down';
+    const sign = d.diff > 0 ? '+' : d.diff < 0 ? '−' : '±';
+    return '<span class="delta ' + cls + '">' + sign + esc(fmtNum(Math.abs(d.diff))) + (d.unit ? ' ' + esc(d.unit) : '') + (d.pct != null && d.diff !== 0 ? ' <span class="muted small">(' + Math.round(d.pct) + '%)</span>' : '') + '</span>';
+  }
+
+  /* ---------- Navegación ---------- */
+  const VIEWS = [['panel', 'Resumen'], ['clientes', 'Clientes'], ['ejercicios', 'Ejercicios'], ['cuerpo', 'Partes del cuerpo'], ['mejoras', 'Mejoras']];
+  function renderNav() {
+    const counts = { clientes: list('clients').length, ejercicios: list('exercises').length, mejoras: list('progress').length };
+    $('#nav').innerHTML = VIEWS.map(([id, label]) =>
+      '<button type="button" data-action="nav" data-view="' + id + '"' + (ui.view === id ? ' aria-current="page"' : '') + '>' + I[id] + '<span>' + label + '</span>' + (counts[id] ? '<span class="count">' + counts[id] + '</span>' : '') + '</button>').join('');
+    const st = $('#store-state'), tx = $('#store-text');
+    st.className = 'store-state ' + (mode === 'cloud' ? '' : mode === 'local' ? 'local' : 'wait');
+    tx.textContent = mode === 'cloud' ? 'Guardado en la nube · privado, solo tú lo ves' : mode === 'local' ? 'Guardado en este navegador · exporta copias con frecuencia' : 'Conectando…';
+  }
+  function go(view) { ui.view = view; if (view !== 'clientes') ui.clientId = null; try { history.replaceState(null, '', '#' + view); } catch (e) { location.hash = view; } render(); window.scrollTo(0, 0); }
+
+  /* ---------- Vistas ---------- */
+  function header(eyebrow, title, lede, actions) {
+    return '<header class="head"><div><div class="eyebrow">' + eyebrow + '</div><h1 class="title">' + title + '</h1>' + (lede ? '<p class="lede">' + lede + '</p>' : '') + '</div>' + (actions ? '<div class="toolbar">' + actions + '</div>' : '') + '</header>';
+  }
+  function emptyBlock(icon, title, text, action) {
+    return '<div class="empty">' + icon + '<h3>' + title + '</h3><p>' + text + '</p>' + (action || '') + '</div>';
+  }
+  function kindPill(kind) { return kind === 'recuperacion' ? '<span class="pill rec">Recuperación</span>' : '<span class="pill">Entrenamiento</span>'; }
+  function statusPill(s) { return s && s !== 'activo' ? '<span class="pill plain status-' + esc(s) + '">' + esc(STATUS[s] || s) + '</span>' : ''; }
+  function dateBlock(iso) { const d = toDate(iso); return '<div class="date"><b>' + d.getDate() + '</b>' + esc(d.toLocaleDateString('es', { month: 'short', year: '2-digit' })) + '</div>'; }
+  function evaText(s) {
+    if (s.painBefore === '' || s.painBefore == null) return '';
+    return '<span class="eva">EVA <b>' + esc(s.painBefore) + '</b>' + (s.painAfter !== '' && s.painAfter != null ? ' → <b>' + esc(s.painAfter) + '</b>' : '') + '</span>';
+  }
+
+  function viewPanel() {
+    const clients = list('clients'), active = clients.filter(c => (c.status || 'activo') === 'activo');
+    const now = new Date(), monthKey = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+    const sessions = list('sessions').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const monthS = sessions.filter(s => (s.date || '').startsWith(monthKey));
+    const recent30 = list('progress').filter(p => toDate(p.date).getTime() > Date.now() - 30 * 864e5);
+    const nRec = active.filter(c => c.kind === 'recuperacion').length;
+    const stats = '<section class="stats" aria-label="Resumen">' +
+      '<div class="stat"><div class="k">Clientes activos</div><div class="v">' + active.length + '</div><div class="s">' + (active.length - nRec) + ' entrenamiento · ' + nRec + ' recuperación</div></div>' +
+      '<div class="stat"><div class="k">Sesiones este mes</div><div class="v">' + monthS.length + '</div><div class="s">' + sessions.length + ' en total</div></div>' +
+      '<div class="stat"><div class="k">Ejercicios en biblioteca</div><div class="v">' + list('exercises').length + '</div><div class="s">' + CATS.filter(c => list('exercises').some(e => e.category === c)).length + ' categorías en uso</div></div>' +
+      '<div class="stat"><div class="k">Mejoras registradas</div><div class="v">' + list('progress').length + '</div><div class="s">' + recent30.length + ' en los últimos 30 días</div></div></section>';
+
+    const recentList = sessions.slice(0, 6).map(s => {
+      const c = data.clients[s.clientId];
+      return '<li>' + dateBlock(s.date) + '<div style="min-width:0"><div class="main-t">' + (c ? '<button type="button" class="link" data-action="open-client" data-id="' + esc(c.id) + '">' + esc(c.name) + '</button>' : '<span class="muted">Cliente eliminado</span>') + '</div><div class="sub">' + nEj((s.items || []).length) + (s.duration ? ' · ' + esc(s.duration) + ' min' : '') + (s.focus ? ' · ' + esc(s.focus) : '') + '</div></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">' + evaText(s) + kindPill(s.kind) + '</div></li>';
+    }).join('');
+
+    const deltas = [];
+    clients.forEach(c => { const ms = metricSeries(c.id); Object.keys(ms).forEach(k => { const d = deltaInfo(ms[k]); if (d && ms[k].length > 1) deltas.push({ c, k, d, s: ms[k] }); }); });
+    deltas.sort((a, b) => (b.d.last.date || '').localeCompare(a.d.last.date || ''));
+    const deltaList = deltas.slice(0, 5).map(x => '<li><div style="min-width:0"><div class="main-t" style="font-weight:600">' + esc(x.k) + '</div><div class="sub muted small"><button type="button" class="link" style="font-weight:500" data-action="open-client" data-id="' + esc(x.c.id) + '">' + esc(x.c.name) + '</button> · ' + esc(fmtNum(x.d.first.value)) + ' → ' + esc(fmtNum(x.d.last.value)) + ' ' + esc(x.d.unit) + '</div></div>' + sparkline(x.s) + deltaHTML(x.d) + '</li>').join('');
+
+    const pc = partCounts(90); const top = Object.entries(pc).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 7); const max = top.length ? top[0][1] : 1;
+    const bars = top.map(([p, n]) => '<div class="bar-row"><span>' + esc(PART[p]) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + (n / max * 100).toFixed(0) + '%"></div></div><span class="n">' + n + '</span></div>').join('');
+
+    const dateStr = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+    return header(esc(dateStr), 'Resumen del archivo', 'Clientes, sesiones y progreso en un solo lugar.', '<button type="button" class="btn" data-action="new-client">' + I.plus + 'Nuevo cliente</button><button type="button" class="btn primary" data-action="new-session">' + I.plus + 'Registrar sesión</button>') +
+      stats +
+      '<div class="cols"><section class="panel"><div class="panel-h"><h2>Últimas sesiones</h2><button type="button" class="btn ghost sm" data-action="nav" data-view="clientes">Ver clientes</button></div>' +
+      (recentList ? '<ul class="rows">' + recentList + '</ul>' : emptyBlock(I.ejercicios, 'Aún no hay sesiones', 'Registra la primera sesión de un cliente para ver aquí su historial.', '<button type="button" class="btn primary" data-action="new-session">Registrar sesión</button>')) + '</section>' +
+      '<div class="stack"><section class="panel"><div class="panel-h"><h2>Progreso reciente</h2><button type="button" class="btn ghost sm" data-action="nav" data-view="mejoras">Ver todo</button></div>' +
+      (deltaList ? '<ul class="deltas">' + deltaList + '</ul>' : '<div class="panel-b muted small">Registra al menos dos mediciones de una misma métrica para ver la evolución.</div>') + '</section>' +
+      '<section class="panel"><div class="panel-h"><h2>Zonas más trabajadas</h2><span class="muted small">últimos 90 días</span></div><div class="panel-b">' + (bars ? '<div class="bars">' + bars + '</div>' : '<span class="muted small">Aparecerán cuando registres sesiones con ejercicios de la biblioteca.</span>') + '</div></section></div></div>';
+  }
+
+  function viewClients() {
+    if (ui.clientId && data.clients[ui.clientId]) return viewClient(data.clients[ui.clientId]);
+    const q = ui.q.trim().toLowerCase();
+    const items = list('clients').filter(c => (ui.kind === 'todos' || c.kind === ui.kind) && (ui.status === 'todos' || (c.status || 'activo') === ui.status) &&
+      (!q || [c.name, c.goal, c.condition].join(' ').toLowerCase().includes(q))).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+    const cards = items.map(c => {
+      const ls = lastSession(c.id), n = clientSessions(c.id).length, np = clientProgress(c.id).length;
+      return '<button type="button" class="card-link" data-action="open-client" data-id="' + esc(c.id) + '"><div class="who"><div class="avatar' + (c.kind === 'recuperacion' ? ' rec' : '') + '">' + esc(initials(c.name)) + '</div><div style="min-width:0"><div class="n">' + esc(c.name) + '</div><div class="m">' + (c.age ? esc(c.age) + ' años · ' : '') + 'desde ' + esc(fmtDate(c.startDate)) + '</div></div></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + kindPill(c.kind) + statusPill(c.status) + (c.zones || []).slice(0, 2).map(z => '<span class="tag">' + esc(PART[z] || z) + '</span>').join('') + '</div>' +
+        '<div class="goal">' + esc(c.goal || 'Sin objetivo definido') + '</div>' +
+        '<div class="meta"><span><b>' + n + '</b> sesiones</span><span><b>' + np + '</b> mediciones</span><span>Última: <b>' + (ls ? esc(fmtDate(ls.date)) : '—') + '</b></span></div></button>';
+    }).join('');
+    const seg = (val, label) => '<button type="button" data-action="set-kind" data-kind="' + val + '" aria-pressed="' + (ui.kind === val) + '">' + label + '</button>';
+    return header('Archivo', 'Clientes', null, '<button type="button" class="btn primary" data-action="new-client">' + I.plus + 'Nuevo cliente</button>') +
+      '<div class="toolbar"><label class="search">' + I.search + '<input id="q-clients" type="search" placeholder="Buscar por nombre, objetivo o lesión" value="' + esc(ui.q) + '" data-filter="q" aria-label="Buscar clientes"></label>' +
+      '<div class="seg" role="group" aria-label="Tipo">' + seg('todos', 'Todos') + seg('entrenamiento', 'Entrenamiento') + seg('recuperacion', 'Recuperación') + '</div>' +
+      '<select class="sel" id="f-status" data-filter="status" aria-label="Estado"><option value="todos">Todos los estados</option>' + Object.entries(STATUS).map(([k, v]) => '<option value="' + k + '"' + (ui.status === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      (cards ? '<div class="grid">' + cards + '</div>' : list('clients').length ? '<div class="panel">' + emptyBlock(I.search, 'Sin resultados', 'Ningún cliente coincide con la búsqueda o los filtros.') + '</div>' :
+        '<div class="panel">' + emptyBlock(I.clientes, 'Tu archivo está vacío', 'Añade tu primer cliente con su objetivo, lesión o zona a trabajar. Después podrás registrar sus sesiones y mejoras.', '<button type="button" class="btn primary" data-action="new-client">' + I.plus + 'Nuevo cliente</button>') + '</div>');
+  }
+
+  function viewClient(c) {
+    const sessions = clientSessions(c.id), ms = metricSeries(c.id), metrics = Object.keys(ms);
+    let cur = ui.metric[c.id]; if (!cur || !ms[cur]) cur = metrics[0];
+    const facts = [['Objetivo', c.goal], ['Lesión / condición', c.condition], ['Zonas', (c.zones || []).map(z => PART[z] || z).join(', ')], ['Edad', c.age ? c.age + ' años' : ''], ['Inicio', fmtDate(c.startDate)], ['Contacto', c.contact]]
+      .map(([k, v]) => '<div class="fact"><div class="k">' + k + '</div><div class="v">' + (v ? esc(v) : '<span class="muted">—</span>') + '</div></div>').join('');
+    const sess = sessions.map((s, i) => {
+      const rows = (s.items || []).map(it => { const ex = data.exercises[it.exerciseId]; return '<tr><td>' + esc(ex ? ex.name : it.name || 'Ejercicio') + '</td><td class="num">' + esc(it.sets || '—') + '</td><td class="num">' + esc(it.reps || '—') + '</td><td class="num">' + esc(it.load || '—') + '</td><td>' + esc(it.note || '') + '</td></tr>'; }).join('');
+      return '<details class="sess"' + (i === 0 ? ' open' : '') + '><summary>' + dateBlock(s.date) + '<div style="min-width:0"><div class="main-t">' + esc(s.focus || (s.kind === 'recuperacion' ? 'Sesión de recuperación' : 'Sesión de entrenamiento')) + '</div><div class="sub">' + nEj((s.items || []).length) + (s.duration ? ' · ' + esc(s.duration) + ' min' : '') + '</div></div><span class="hide-s">' + evaText(s) + '</span>' + I.chev + '</summary>' +
+        '<div class="sess-body">' + (rows ? '<div class="tbl-wrap"><table><thead><tr><th>Ejercicio</th><th class="num">Series</th><th class="num">Reps / tiempo</th><th class="num">Carga</th><th>Nota</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
+        (s.notes ? '<div class="muted small" style="white-space:pre-wrap">' + esc(s.notes) + '</div>' : '') +
+        '<div class="sess-actions"><button type="button" class="btn sm" data-action="dup-session" data-id="' + esc(s.id) + '">Repetir sesión</button><button type="button" class="btn sm" data-action="edit-session" data-id="' + esc(s.id) + '">Editar</button><button type="button" class="btn sm danger" data-action="del-session" data-id="' + esc(s.id) + '">Eliminar</button></div></div></details>';
+    }).join('');
+    const prog = cur ? ms[cur] : [];
+    const d = cur ? deltaInfo(prog) : null;
+    const progRows = prog.slice().reverse().map(p => '<tr><td>' + esc(fmtDate(p.date)) + '</td><td class="num"><b>' + esc(fmtNum(p.value)) + '</b> ' + esc(p.unit || '') + '</td><td>' + esc(p.note || '') + '</td><td class="num"><button type="button" class="btn ghost sm" data-action="edit-progress" data-id="' + esc(p.id) + '">Editar</button><button type="button" class="btn ghost sm danger" data-action="del-progress" data-id="' + esc(p.id) + '">Eliminar</button></td></tr>').join('');
+
+    return '<div><button type="button" class="back" data-action="back">' + I.left + 'Clientes</button></div>' +
+      '<header class="head"><div class="who" style="gap:16px"><div class="avatar' + (c.kind === 'recuperacion' ? ' rec' : '') + '" style="width:58px;height:58px;font-size:24px">' + esc(initials(c.name)) + '</div><div style="min-width:0"><h1 class="title" style="margin:0">' + esc(c.name) + '</h1><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' + kindPill(c.kind) + statusPill(c.status) + '</div></div></div>' +
+      '<div class="toolbar"><button type="button" class="btn ghost" data-action="edit-client" data-id="' + esc(c.id) + '">Editar ficha</button><button type="button" class="btn ghost danger" data-action="del-client" data-id="' + esc(c.id) + '">Eliminar</button><button type="button" class="btn primary" data-action="new-session" data-id="' + esc(c.id) + '">' + I.plus + 'Registrar sesión</button></div></header>' +
+      '<section class="panel"><div class="panel-h"><h2>Ficha</h2></div><div class="facts" style="margin-top:-1px">' + facts + '</div>' + (c.notes ? '<div class="notes">' + esc(c.notes) + '</div>' : '') + '</section>' +
+      '<div class="cols"><section class="panel"><div class="panel-h"><h2>Sesiones</h2><span class="muted small">' + sessions.length + ' registradas</span></div>' +
+      (sess || emptyBlock(I.ejercicios, 'Sin sesiones', 'Registra la primera sesión con los ejercicios, series, repeticiones y carga.', '<button type="button" class="btn primary" data-action="new-session" data-id="' + esc(c.id) + '">Registrar sesión</button>')) + '</section>' +
+      '<section class="panel"><div class="panel-h"><h2>Mejoras</h2><button type="button" class="btn sm" data-action="new-progress" data-id="' + esc(c.id) + '">' + I.plus + 'Medición</button></div>' +
+      (metrics.length ? '<div class="panel-b" style="display:flex;flex-direction:column;gap:12px"><div class="toolbar"><select class="sel" id="metric-sel" data-filter="metric" data-id="' + esc(c.id) + '" aria-label="Métrica">' + metrics.map(m => '<option' + (m === cur ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' + (d && prog.length > 1 ? deltaHTML(d) : '') + '</div>' + lineChart(prog, d ? d.unit : '') +
+        '<div class="muted small">' + (d && prog.length > 1 ? 'Desde ' + esc(fmtDate(d.first.date)) + ': ' + esc(fmtNum(d.first.value)) + ' → ' + esc(fmtNum(d.last.value)) + ' ' + esc(d.unit) + (d.better === true ? ' · evoluciona bien' : d.better === false ? ' · evolución desfavorable' : '') + '.' : 'Añade otra medición para ver la evolución.') + ' Mejor si ' + (prog[prog.length - 1].better === 'down' ? 'baja' : 'sube') + '.</div>' +
+        '<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th class="num">Valor</th><th>Nota</th><th></th></tr></thead><tbody>' + progRows + '</tbody></table></div></div>'
+        : emptyBlock(I.mejoras, 'Sin mediciones', 'Registra dolor, rango de movimiento, cargas o tiempos para seguir su evolución.', '<button type="button" class="btn" data-action="new-progress" data-id="' + esc(c.id) + '">Añadir medición</button>')) + '</section></div>';
+  }
+
+  function viewExercises() {
+    const q = ui.q.trim().toLowerCase();
+    const all = list('exercises');
+    const items = all.filter(e => (!ui.exPart || (e.parts || []).includes(ui.exPart)) && (!ui.exCat || e.category === ui.exCat) && (!q || [e.name, e.description, e.equipment].join(' ').toLowerCase().includes(q))).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+    const cards = items.map(e => '<article class="card ex-card"><div class="ex-top"><h3>' + esc(e.name) + '</h3><span class="tag cat">' + esc(e.category || '') + '</span></div>' +
+      '<div class="chips">' + (e.parts || []).map(p => '<span class="tag">' + esc(PART[p] || p) + '</span>').join('') + '</div>' +
+      (e.description ? '<p class="desc" style="margin:0">' + esc(e.description) + '</p>' : '') + (e.cues ? '<div class="cues">' + esc(e.cues) + '</div>' : '') +
+      '<div class="ex-foot"><span>' + (e.dose ? '<span class="dose">' + esc(e.dose) + '</span>' : '') + (e.equipment ? (e.dose ? ' · ' : '') + esc(e.equipment) : '') + '</span><span><button type="button" class="btn ghost sm" data-action="edit-exercise" data-id="' + esc(e.id) + '">Editar</button><button type="button" class="btn ghost sm danger" data-action="del-exercise" data-id="' + esc(e.id) + '">Eliminar</button></span></div></article>').join('');
+    const chip = (val, label) => '<button type="button" class="chip" data-action="set-cat" data-cat="' + esc(val) + '" aria-pressed="' + (ui.exCat === val) + '">' + label + '</button>';
+    return header('Biblioteca', 'Ejercicios', 'Tu repertorio de entrenamiento y recuperación, clasificado por zona y tipo. Los ejercicios que guardes aquí se usan al registrar sesiones.', '<button type="button" class="btn primary" data-action="new-exercise">' + I.plus + 'Nuevo ejercicio</button>') +
+      '<div class="toolbar"><label class="search">' + I.search + '<input id="q-ex" type="search" placeholder="Buscar ejercicio o material" value="' + esc(ui.q) + '" data-filter="q" aria-label="Buscar ejercicios"></label>' +
+      '<select class="sel" id="f-part" data-filter="exPart" aria-label="Parte del cuerpo"><option value="">Todas las zonas</option>' + PARTS.map(p => '<option value="' + p.id + '"' + (ui.exPart === p.id ? ' selected' : '') + '>' + p.label + '</option>').join('') + '</select></div>' +
+      '<div class="chips">' + chip('', 'Todas') + CATS.map(c => chip(c, c)).join('') + '</div>' +
+      (cards ? '<div class="grid">' + cards + '</div>' : all.length ? '<div class="panel">' + emptyBlock(I.search, 'Sin resultados', 'Prueba con otra zona, categoría o búsqueda.') + '</div>' :
+        '<div class="panel">' + emptyBlock(I.ejercicios, 'Biblioteca vacía', 'Crea tus propios ejercicios o carga una biblioteca básica de 20 ejercicios de fuerza, estabilidad y rehabilitación para editarla a tu gusto.', '<div class="toolbar" style="justify-content:center"><button type="button" class="btn" data-action="new-exercise">Crear ejercicio</button><button type="button" class="btn primary" data-action="seed-library">Cargar biblioteca básica</button></div>') + '</div>');
+  }
+
+  /* Figura corporal: regiones con data-part */
+  const FRONT = [
+    ['cuello', 'rect', { x: 91, y: 58, width: 18, height: 16, rx: 6 }],
+    ['hombros', 'ellipse', { cx: 63, cy: 90, rx: 17, ry: 13 }], ['hombros', 'ellipse', { cx: 137, cy: 90, rx: 17, ry: 13 }],
+    ['pecho', 'rect', { x: 78, y: 78, width: 44, height: 44, rx: 12 }],
+    ['brazos', 'rect', { x: 42, y: 104, width: 19, height: 64, rx: 9.5 }], ['brazos', 'rect', { x: 139, y: 104, width: 19, height: 64, rx: 9.5 }],
+    ['brazos', 'rect', { x: 36, y: 172, width: 17, height: 60, rx: 8.5 }], ['brazos', 'rect', { x: 147, y: 172, width: 17, height: 60, rx: 8.5 }],
+    ['core', 'rect', { x: 80, y: 125, width: 40, height: 56, rx: 11 }],
+    ['cadera', 'rect', { x: 74, y: 184, width: 52, height: 30, rx: 12 }],
+    ['muslos', 'rect', { x: 75, y: 217, width: 23, height: 76, rx: 11.5 }], ['muslos', 'rect', { x: 102, y: 217, width: 23, height: 76, rx: 11.5 }],
+    ['rodilla', 'ellipse', { cx: 86.5, cy: 303, rx: 11.5, ry: 10 }], ['rodilla', 'ellipse', { cx: 113.5, cy: 303, rx: 11.5, ry: 10 }],
+    ['pierna', 'rect', { x: 77, y: 316, width: 19, height: 64, rx: 9.5 }], ['pierna', 'rect', { x: 104, y: 316, width: 19, height: 64, rx: 9.5 }],
+    ['tobillo', 'rect', { x: 74, y: 384, width: 23, height: 17, rx: 7 }], ['tobillo', 'rect', { x: 103, y: 384, width: 23, height: 17, rx: 7 }]
+  ];
+  const BACK = [
+    ['cuello', 'rect', { x: 91, y: 58, width: 18, height: 16, rx: 6 }],
+    ['hombros', 'ellipse', { cx: 63, cy: 90, rx: 17, ry: 13 }], ['hombros', 'ellipse', { cx: 137, cy: 90, rx: 17, ry: 13 }],
+    ['espalda', 'rect', { x: 78, y: 78, width: 44, height: 58, rx: 12 }],
+    ['brazos', 'rect', { x: 42, y: 104, width: 19, height: 64, rx: 9.5 }], ['brazos', 'rect', { x: 139, y: 104, width: 19, height: 64, rx: 9.5 }],
+    ['brazos', 'rect', { x: 36, y: 172, width: 17, height: 60, rx: 8.5 }], ['brazos', 'rect', { x: 147, y: 172, width: 17, height: 60, rx: 8.5 }],
+    ['lumbar', 'rect', { x: 82, y: 139, width: 36, height: 42, rx: 10 }],
+    ['gluteos', 'rect', { x: 74, y: 184, width: 52, height: 34, rx: 14 }],
+    ['muslos', 'rect', { x: 75, y: 221, width: 23, height: 72, rx: 11.5 }], ['muslos', 'rect', { x: 102, y: 221, width: 23, height: 72, rx: 11.5 }],
+    ['rodilla', 'ellipse', { cx: 86.5, cy: 303, rx: 11.5, ry: 10 }], ['rodilla', 'ellipse', { cx: 113.5, cy: 303, rx: 11.5, ry: 10 }],
+    ['pierna', 'rect', { x: 77, y: 316, width: 19, height: 64, rx: 9.5 }], ['pierna', 'rect', { x: 104, y: 316, width: 19, height: 64, rx: 9.5 }],
+    ['tobillo', 'rect', { x: 74, y: 384, width: 23, height: 17, rx: 7 }], ['tobillo', 'rect', { x: 103, y: 384, width: 23, height: 17, rx: 7 }]
+  ];
+  function figure(shapes, heat, label) {
+    const sil = '<circle class="silhouette" cx="100" cy="33" r="22"/><path class="silhouette" d="M70 76 Q100 68 130 76 L156 92 L168 236 L146 236 L140 124 L128 186 L128 404 L100 404 L100 300 L100 404 L72 404 L72 186 L60 124 L54 236 L32 236 L44 92 Z"/>';
+    const regions = shapes.map(([p, tag, a]) => {
+      const attrs = Object.entries(a).map(([k, v]) => k + '="' + v + '"').join(' ');
+      const n = heat[p] || 0, h = n === 0 ? 0 : n <= 1 ? 1 : n <= 3 ? 2 : 3;
+      return '<' + tag + ' ' + attrs + ' class="region h' + h + (ui.part === p ? ' sel' : '') + '" data-action="select-part" data-part="' + p + '" tabindex="0" role="button" aria-label="' + esc(PART[p]) + '"><title>' + esc(PART[p]) + ' · ' + n + ' ejercicios</title></' + tag + '>';
+    }).join('');
+    return '<div class="fig"><svg viewBox="0 0 200 410" aria-label="Figura ' + label + '">' + sil + regions + '</svg><span class="cap">' + label + '</span></div>';
+  }
+
+  function viewBody() {
+    const heat = exerciseCountByPart(), part = ui.part;
+    const exs = list('exercises').filter(e => (e.parts || []).includes(part)).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+    const clients = list('clients').filter(c => (c.zones || []).includes(part));
+    const sessCount = partCounts(0)[part] || 0;
+    const exList = exs.map(e => '<li><div style="min-width:0"><div class="t">' + esc(e.name) + '</div><div class="d">' + esc(e.category || '') + (e.dose ? ' · ' + esc(e.dose) : '') + '</div></div><button type="button" class="btn ghost sm" data-action="edit-exercise" data-id="' + esc(e.id) + '">Ver</button></li>').join('');
+    const clList = clients.map(c => '<li><div style="min-width:0"><div class="t"><button type="button" class="link" data-action="open-client" data-id="' + esc(c.id) + '">' + esc(c.name) + '</button></div><div class="d">' + esc(c.condition || c.goal || '') + '</div></div>' + kindPill(c.kind) + '</li>').join('');
+    return header('Mapa corporal', 'Partes del cuerpo', 'Toca una zona para ver los ejercicios de tu biblioteca y los clientes que la están trabajando. El color indica cuántos ejercicios tienes para cada zona.') +
+      '<div class="body-layout"><section class="panel"><div class="figures">' + figure(FRONT, heat, 'Frente') + figure(BACK, heat, 'Espalda') + '</div>' +
+      '<div class="legend"><span><i style="opacity:.1"></i>Ninguno</span><span><i style="opacity:.3"></i>1</span><span><i style="opacity:.5"></i>2–3</span><span><i style="opacity:.75"></i>4 o más</span><span><i style="background:var(--brass)"></i>Seleccionada</span></div>' +
+      '<div class="part-list">' + PARTS.map(p => '<button type="button" class="chip" data-action="select-part" data-part="' + p.id + '" aria-pressed="' + (part === p.id) + '">' + p.label + ' <span style="opacity:.6">' + (heat[p.id] || 0) + '</span></button>').join('') + '</div></section>' +
+      '<div class="stack"><section class="panel"><div class="panel-h"><div><div class="eyebrow">Zona seleccionada</div><h2 style="margin-top:2px">' + esc(PART[part]) + '</h2></div><button type="button" class="btn sm" data-action="new-exercise" data-part="' + part + '">' + I.plus + 'Ejercicio</button></div>' +
+      '<div class="panel-b muted small" style="border-bottom:1px solid var(--line)">' + exs.length + ' ejercicios en biblioteca · ' + sessCount + ' veces trabajada en sesiones · ' + clients.length + ' clientes con esta zona en foco</div>' +
+      (exList ? '<ul class="mini-list">' + exList + '</ul>' : '<div class="panel-b muted small">No hay ejercicios para esta zona todavía.</div>') + '</section>' +
+      '<section class="panel"><div class="panel-h"><h2>Clientes con esta zona</h2></div>' + (clList ? '<ul class="mini-list">' + clList + '</ul>' : '<div class="panel-b muted small">Ningún cliente tiene esta zona marcada en su ficha.</div>') + '</section></div></div>';
+  }
+
+  function viewProgress() {
+    const clients = list('clients').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+    const sel = ui.progClient;
+    const groups = [];
+    clients.filter(c => !sel || c.id === sel).forEach(c => { const ms = metricSeries(c.id); Object.keys(ms).forEach(k => groups.push({ c, k, s: ms[k], d: deltaInfo(ms[k]) })); });
+    groups.sort((a, b) => (b.d.last.date || '').localeCompare(a.d.last.date || ''));
+    const improving = groups.filter(g => g.d.better === true).length;
+    const cards = groups.map(g => '<article class="card"><div class="ex-top"><div style="min-width:0"><div style="font-weight:700">' + esc(g.k) + '</div><div class="muted small"><button type="button" class="link" style="font-weight:500" data-action="open-client" data-id="' + esc(g.c.id) + '">' + esc(g.c.name) + '</button></div></div>' + sparkline(g.s) + '</div>' +
+      '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-variant-numeric:tabular-nums"><span class="muted">' + esc(fmtNum(g.d.first.value)) + ' → </span><span style="font-family:var(--font-display);font-size:30px;font-weight:600">' + esc(fmtNum(g.d.last.value)) + '</span> <span class="muted">' + esc(g.d.unit) + '</span></div>' + deltaHTML(g.d) + '</div>' +
+      '<div class="meta"><span><b>' + g.s.length + '</b> mediciones</span><span>Última: <b>' + esc(fmtDate(g.d.last.date)) + '</b></span><span>Mejor si ' + (g.d.last.better === 'down' ? 'baja' : 'sube') + '</span></div></article>').join('');
+    return header('Seguimiento', 'Mejoras', groups.length ? improving + ' de ' + groups.length + ' métricas evolucionan favorablemente.' : 'Mide dolor, movilidad, fuerza o tiempos y compara la primera medición con la última.', '<button type="button" class="btn primary" data-action="new-progress">' + I.plus + 'Registrar medición</button>') +
+      '<div class="toolbar"><select class="sel" id="f-progclient" data-filter="progClient" aria-label="Cliente"><option value="">Todos los clientes</option>' + clients.map(c => '<option value="' + esc(c.id) + '"' + (sel === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select></div>' +
+      (cards ? '<div class="grid">' + cards + '</div>' : '<div class="panel">' + emptyBlock(I.mejoras, 'Sin mediciones', clients.length ? 'Registra la primera medición de un cliente: dolor en escala EVA, grados de movilidad, kilos o segundos.' : 'Primero añade un cliente; después podrás registrar sus mediciones.', clients.length ? '<button type="button" class="btn primary" data-action="new-progress">Registrar medición</button>' : '<button type="button" class="btn primary" data-action="new-client">Nuevo cliente</button>') + '</div>');
+  }
+
+  function viewLoading() {
+    return header('Abriendo', 'Tu archivo', null) + '<div class="panel">' + emptyBlock(I.panel, 'Cargando clientes y ejercicios…', 'Tus datos se guardan de forma privada. En un momento aparecerán aquí.') + '</div>';
+  }
+
+  function render() {
+    const ae = document.activeElement, focusId = ae && ae.id && ae.tagName === 'INPUT' ? ae.id : null, caret = focusId ? ae.selectionStart : null;
+    renderNav();
+    let html;
+    if (mode === 'loading') html = viewLoading();
+    else html = { panel: viewPanel, clientes: viewClients, ejercicios: viewExercises, cuerpo: viewBody, mejoras: viewProgress }[ui.view]();
+    if (slowNote) html = '<div class="note-bar">No se ha podido conectar con el archivo todavía. Lo que ves puede no estar actualizado.</div>' + html;
+    $('#view').innerHTML = html;
+    if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) { } } }
+  }
+
+  /* ---------- Modales ---------- */
+  const modal = $('#modal');
+  let confirmFn = null;
+  function openModal(title, body, foot, formName) {
+    modal.innerHTML = '<form data-form="' + (formName || '') + '" novalidate><div class="m-head"><h2 id="modal-title">' + title + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Cerrar">' + I.x + '</button></div><div class="m-body">' + body + '</div><div class="m-foot">' + foot + '</div></form>';
+    if (!modal.open) { try { modal.showModal(); } catch (e) { modal.setAttribute('open', ''); } }
+    const first = modal.querySelector('.m-body input, .m-body select, .m-body textarea'); if (first) first.focus();
+  }
+  function closeModal() { confirmFn = null; if (modal.open) modal.close(); modal.innerHTML = ''; }
+  const fld = (label, inner, full) => '<label class="field' + (full ? ' full' : '') + '"><span>' + label + '</span>' + inner + '</label>';
+  const saveFoot = label => '<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button type="submit" class="btn primary">' + (label || 'Guardar') + '</button>';
+
+  function clientForm(c) {
+    c = c || { kind: 'entrenamiento', status: 'activo', startDate: todayISO(), zones: [] };
+    openModal(c.id ? 'Editar ficha' : 'Nuevo cliente',
+      '<input type="hidden" name="id" value="' + esc(c.id || '') + '"><div class="f-grid">' +
+      fld('Nombre y apellidos', '<input id="c-name" name="name" required value="' + esc(c.name || '') + '" autocomplete="off">', true) +
+      fld('Tipo de programa', '<select id="c-kind" name="kind">' + Object.entries(KINDS).map(([k, v]) => '<option value="' + k + '"' + (c.kind === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>') +
+      fld('Estado', '<select id="c-status" name="status">' + Object.entries(STATUS).map(([k, v]) => '<option value="' + k + '"' + ((c.status || 'activo') === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>') +
+      fld('Objetivo', '<input id="c-goal" name="goal" placeholder="Ej.: volver a correr 10 km sin dolor" value="' + esc(c.goal || '') + '">', true) +
+      fld('Lesión o condición', '<input id="c-cond" name="condition" placeholder="Ej.: esguince de tobillo grado II" value="' + esc(c.condition || '') + '">', true) +
+      fld('Edad', '<input id="c-age" name="age" type="number" min="0" max="120" value="' + esc(c.age || '') + '">') +
+      fld('Fecha de inicio', '<input id="c-start" name="startDate" type="date" value="' + esc(c.startDate || '') + '">') +
+      fld('Contacto', '<input id="c-contact" name="contact" placeholder="Teléfono o correo" value="' + esc(c.contact || '') + '">', true) +
+      '<div class="field full"><span>Zonas a trabajar</span><div class="checks">' + PARTS.map(p => '<label><input type="checkbox" name="zones" value="' + p.id + '"' + ((c.zones || []).includes(p.id) ? ' checked' : '') + '>' + p.label + '</label>').join('') + '</div></div>' +
+      fld('Notas', '<textarea id="c-notes" name="notes" placeholder="Antecedentes, contraindicaciones, preferencias…">' + esc(c.notes || '') + '</textarea>', true) + '</div>',
+      saveFoot(c.id ? 'Guardar cambios' : 'Crear cliente'), 'client');
+  }
+
+  function exerciseOptions(selected) {
+    const exs = list('exercises').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+    return '<option value="">Elegir ejercicio…</option>' + CATS.map(cat => { const g = exs.filter(e => e.category === cat); return g.length ? '<optgroup label="' + esc(cat) + '">' + g.map(e => '<option value="' + esc(e.id) + '"' + (e.id === selected ? ' selected' : '') + '>' + esc(e.name) + '</option>').join('') + '</optgroup>' : ''; }).join('') +
+      exs.filter(e => !CATS.includes(e.category)).map(e => '<option value="' + esc(e.id) + '"' + (e.id === selected ? ' selected' : '') + '>' + esc(e.name) + '</option>').join('');
+  }
+  function exRow(it) {
+    it = it || {};
+    return '<div class="ex-row"><select name="ex" aria-label="Ejercicio">' + exerciseOptions(it.exerciseId) + '</select><input name="sets" placeholder="Series" aria-label="Series" value="' + esc(it.sets || '') + '"><input name="reps" placeholder="Reps" aria-label="Repeticiones o tiempo" value="' + esc(it.reps || '') + '"><input name="load" placeholder="Carga" aria-label="Carga" value="' + esc(it.load || '') + '"><input class="note-in" name="note" placeholder="Nota" aria-label="Nota" value="' + esc(it.note || '') + '"><button type="button" class="icon-btn" data-action="remove-row" aria-label="Quitar ejercicio">' + I.x + '</button></div>';
+  }
+  function sessionForm(s, presetClient) {
+    const clients = list('clients').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+    if (!clients.length) { toast('Primero crea un cliente.'); clientForm(); return; }
+    const cl = data.clients[(s && s.clientId) || presetClient];
+    s = s || { date: todayISO(), kind: cl ? cl.kind : 'entrenamiento', items: [{}, {}, {}] };
+    if (!list('exercises').length) toast('Tu biblioteca está vacía: añade ejercicios para elegirlos aquí.');
+    openModal(s.id ? 'Editar sesión' : 'Registrar sesión',
+      '<input type="hidden" name="id" value="' + esc(s.id || '') + '"><div class="f-grid three">' +
+      fld('Cliente', '<select id="s-client" name="clientId" required>' + clients.map(c => '<option value="' + esc(c.id) + '"' + ((s.clientId || presetClient) === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>') +
+      fld('Fecha', '<input id="s-date" name="date" type="date" value="' + esc(s.date) + '" required>') +
+      fld('Tipo', '<select id="s-kind" name="kind">' + Object.entries(KINDS).map(([k, v]) => '<option value="' + k + '"' + (s.kind === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>') +
+      fld('Enfoque de la sesión', '<input id="s-focus" name="focus" placeholder="Ej.: tren inferior, fase 2" value="' + esc(s.focus || '') + '">') +
+      fld('Duración (min)', '<input id="s-dur" name="duration" type="number" min="0" value="' + esc(s.duration || '') + '">') +
+      '<div class="f-grid" style="gap:8px">' + fld('Dolor antes', '<input id="s-pb" name="painBefore" type="number" min="0" max="10" placeholder="0–10" value="' + esc(s.painBefore == null ? '' : s.painBefore) + '">') + fld('Dolor después', '<input id="s-pa" name="painAfter" type="number" min="0" max="10" placeholder="0–10" value="' + esc(s.painAfter == null ? '' : s.painAfter) + '">') + '</div></div>' +
+      '<div class="field"><span>Ejercicios</span><div class="ex-row ex-row-h"><span>Ejercicio</span><span>Series</span><span>Reps</span><span>Carga</span><span>Nota</span><span></span></div><div class="ex-rows" id="ex-rows">' + (s.items && s.items.length ? s.items : [{}]).map(exRow).join('') + '</div>' +
+      '<div><button type="button" class="btn sm" data-action="add-row">' + I.plus + 'Añadir ejercicio</button></div></div>' +
+      fld('Observaciones', '<textarea id="s-notes" name="notes" placeholder="Sensaciones, ajustes para la próxima sesión…">' + esc(s.notes || '') + '</textarea>', true),
+      saveFoot(s.id ? 'Guardar cambios' : 'Guardar sesión'), 'session');
+  }
+
+  function progressForm(p, presetClient) {
+    const clients = list('clients').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+    if (!clients.length) { toast('Primero crea un cliente.'); clientForm(); return; }
+    p = p || { date: todayISO(), better: 'up', clientId: presetClient };
+    const metrics = Array.from(new Set(list('progress').map(x => x.metric).concat(COMMON_METRICS)));
+    openModal(p.id ? 'Editar medición' : 'Registrar medición',
+      '<input type="hidden" name="id" value="' + esc(p.id || '') + '"><div class="f-grid">' +
+      fld('Cliente', '<select id="p-client" name="clientId">' + clients.map(c => '<option value="' + esc(c.id) + '"' + (p.clientId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>') +
+      fld('Fecha', '<input id="p-date" name="date" type="date" value="' + esc(p.date) + '" required>') +
+      fld('Métrica', '<input id="p-metric" name="metric" list="metric-list" required placeholder="Ej.: Dolor (EVA)" value="' + esc(p.metric || '') + '"><datalist id="metric-list">' + metrics.map(m => '<option value="' + esc(m) + '">').join('') + '</datalist>', true) +
+      fld('Valor', '<input id="p-value" name="value" type="number" step="any" required value="' + esc(p.value == null ? '' : p.value) + '">') +
+      fld('Unidad', '<input id="p-unit" name="unit" placeholder="kg, °, s, /10, cm…" value="' + esc(p.unit || '') + '">') +
+      fld('Se considera mejora si el valor…', '<select id="p-better" name="better"><option value="up"' + (p.better !== 'down' ? ' selected' : '') + '>sube (fuerza, movilidad, tiempo)</option><option value="down"' + (p.better === 'down' ? ' selected' : '') + '>baja (dolor, perímetro, tiempo de carrera)</option></select>', true) +
+      fld('Nota', '<input id="p-note" name="note" placeholder="Condiciones de la medición" value="' + esc(p.note || '') + '">', true) + '</div>',
+      saveFoot(p.id ? 'Guardar cambios' : 'Guardar medición'), 'progress');
+  }
+
+  function exerciseForm(e, presetPart) {
+    e = e || { category: 'Fuerza', parts: presetPart ? [presetPart] : [] };
+    openModal(e.id ? 'Editar ejercicio' : 'Nuevo ejercicio',
+      '<input type="hidden" name="id" value="' + esc(e.id || '') + '"><div class="f-grid">' +
+      fld('Nombre', '<input id="e-name" name="name" required value="' + esc(e.name || '') + '">', true) +
+      fld('Categoría', '<select id="e-cat" name="category">' + CATS.map(c => '<option' + (e.category === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>') +
+      fld('Dosis sugerida', '<input id="e-dose" name="dose" placeholder="3 × 10, 3 × 30 s…" value="' + esc(e.dose || '') + '">') +
+      fld('Material', '<input id="e-eq" name="equipment" placeholder="Banda, mancuernas, ninguno…" value="' + esc(e.equipment || '') + '">', true) +
+      '<div class="field full"><span>Partes del cuerpo</span><div class="checks">' + PARTS.map(p => '<label><input type="checkbox" name="parts" value="' + p.id + '"' + ((e.parts || []).includes(p.id) ? ' checked' : '') + '>' + p.label + '</label>').join('') + '</div></div>' +
+      fld('Descripción', '<textarea id="e-desc" name="description" placeholder="Cómo se ejecuta">' + esc(e.description || '') + '</textarea>', true) +
+      fld('Indicaciones y precauciones', '<textarea id="e-cues" name="cues" placeholder="Claves técnicas, contraindicaciones, progresiones">' + esc(e.cues || '') + '</textarea>', true) + '</div>',
+      saveFoot(e.id ? 'Guardar cambios' : 'Crear ejercicio'), 'exercise');
+  }
+
+  function askConfirm(title, text, fn) {
+    openModal(title, '<p style="margin:0">' + text + '</p>', '<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button><button type="button" class="btn primary" style="background:var(--bad);border-color:var(--bad)" data-action="confirm-yes">Eliminar</button>');
+    confirmFn = fn;
+  }
+
+  /* ---------- Envío de formularios ---------- */
+  document.addEventListener('submit', ev => {
+    const form = ev.target.closest('form[data-form]'); if (!form) return;
+    ev.preventDefault();
+    const fd = new FormData(form), get = k => String(fd.get(k) || '').trim();
+    const kind = form.dataset.form, now = new Date().toISOString();
+    if (kind === 'client') {
+      if (!get('name')) { toast('Escribe el nombre del cliente.'); return; }
+      const prev = data.clients[get('id')] || {};
+      const obj = Object.assign({}, prev, { id: get('id') || uid(), name: get('name'), kind: get('kind'), status: get('status'), goal: get('goal'), condition: get('condition'), age: get('age'), startDate: get('startDate'), contact: get('contact'), zones: fd.getAll('zones'), notes: get('notes'), updatedAt: now, createdAt: prev.createdAt || now });
+      closeModal(); put('clients', obj); toast(prev.id ? 'Ficha actualizada' : 'Cliente creado');
+      ui.view = 'clientes'; ui.clientId = obj.id; render();
+    } else if (kind === 'session') {
+      const ex = fd.getAll('ex'), sets = fd.getAll('sets'), reps = fd.getAll('reps'), load = fd.getAll('load'), note = fd.getAll('note');
+      const items = ex.map((id, i) => ({ exerciseId: id, name: id && data.exercises[id] ? data.exercises[id].name : '', sets: String(sets[i] || '').trim(), reps: String(reps[i] || '').trim(), load: String(load[i] || '').trim(), note: String(note[i] || '').trim() })).filter(it => it.exerciseId);
+      const prev = data.sessions[get('id')] || {};
+      const obj = Object.assign({}, prev, { id: get('id') || uid(), clientId: get('clientId'), date: get('date') || todayISO(), kind: get('kind'), focus: get('focus'), duration: get('duration'), painBefore: get('painBefore'), painAfter: get('painAfter'), items, notes: get('notes'), updatedAt: now, createdAt: prev.createdAt || now });
+      closeModal(); put('sessions', obj); toast(prev.id ? 'Sesión actualizada' : 'Sesión guardada');
+      ui.view = 'clientes'; ui.clientId = obj.clientId; render();
+    } else if (kind === 'progress') {
+      if (!get('metric') || get('value') === '' || isNaN(Number(get('value')))) { toast('Indica la métrica y un valor numérico.'); return; }
+      const prev = data.progress[get('id')] || {};
+      const obj = Object.assign({}, prev, { id: get('id') || uid(), clientId: get('clientId'), date: get('date') || todayISO(), metric: get('metric'), value: Number(get('value')), unit: get('unit'), better: get('better'), note: get('note'), updatedAt: now, createdAt: prev.createdAt || now });
+      ui.metric[obj.clientId] = obj.metric;
+      closeModal(); put('progress', obj); toast(prev.id ? 'Medición actualizada' : 'Medición guardada');
+    } else if (kind === 'exercise') {
+      if (!get('name')) { toast('Escribe el nombre del ejercicio.'); return; }
+      const prev = data.exercises[get('id')] || {};
+      const obj = Object.assign({}, prev, { id: get('id') || uid(), name: get('name'), category: get('category'), dose: get('dose'), equipment: get('equipment'), parts: fd.getAll('parts'), description: get('description'), cues: get('cues'), updatedAt: now, createdAt: prev.createdAt || now });
+      closeModal(); put('exercises', obj); toast(prev.id ? 'Ejercicio actualizado' : 'Ejercicio creado');
+    }
+  });
+
+  /* ---------- Acciones ---------- */
+  document.addEventListener('click', ev => {
+    const el = ev.target.closest('[data-action]'); if (!el) return;
+    const a = el.dataset.action, id = el.dataset.id;
+    if (el.tagName === 'SUMMARY') return;
+    switch (a) {
+      case 'nav': go(el.dataset.view); break;
+      case 'open-client': ui.view = 'clientes'; ui.clientId = id; try { history.replaceState(null, '', '#clientes'); } catch (e) { } render(); window.scrollTo(0, 0); break;
+      case 'back': ui.clientId = null; render(); break;
+      case 'new-client': clientForm(); break;
+      case 'edit-client': clientForm(data.clients[id]); break;
+      case 'del-client': {
+        const c = data.clients[id]; if (!c) break;
+        const ss = clientSessions(id), pp = clientProgress(id);
+        askConfirm('Eliminar cliente', 'Se eliminará la ficha de <b>' + esc(c.name) + '</b> junto con ' + ss.length + ' sesiones y ' + pp.length + ' mediciones. Esta acción no se puede deshacer.', async () => {
+          ui.clientId = null;
+          for (const s of ss) await del('sessions', s.id);
+          for (const p of pp) await del('progress', p.id);
+          await del('clients', id); toast('Cliente eliminado');
+        });
+        break;
+      }
+      case 'new-session': sessionForm(null, id || ui.clientId); break;
+      case 'edit-session': sessionForm(data.sessions[id]); break;
+      case 'dup-session': { const s = data.sessions[id]; if (s) sessionForm({ clientId: s.clientId, date: todayISO(), kind: s.kind, focus: s.focus, duration: s.duration, items: (s.items || []).map(x => Object.assign({}, x)) }); break; }
+      case 'del-session': askConfirm('Eliminar sesión', 'Se eliminará esta sesión y sus ejercicios registrados.', async () => { await del('sessions', id); toast('Sesión eliminada'); }); break;
+      case 'new-progress': progressForm(null, id || ui.clientId || ui.progClient || (list('clients')[0] || {}).id); break;
+      case 'edit-progress': progressForm(data.progress[id]); break;
+      case 'del-progress': askConfirm('Eliminar medición', 'Se eliminará esta medición del historial.', async () => { await del('progress', id); toast('Medición eliminada'); }); break;
+      case 'new-exercise': exerciseForm(null, el.dataset.part); break;
+      case 'edit-exercise': exerciseForm(data.exercises[id]); break;
+      case 'del-exercise': { const e = data.exercises[id]; if (e) askConfirm('Eliminar ejercicio', 'Se eliminará <b>' + esc(e.name) + '</b> de la biblioteca. Las sesiones ya registradas conservan su nombre.', async () => { await del('exercises', id); toast('Ejercicio eliminado'); }); break; }
+      case 'seed-library': seedLibrary(); break;
+      case 'select-part': ui.part = el.dataset.part; render(); break;
+      case 'set-kind': ui.kind = el.dataset.kind; render(); break;
+      case 'set-cat': ui.exCat = el.dataset.cat; render(); break;
+      case 'close-modal': closeModal(); break;
+      case 'confirm-yes': { const fn = confirmFn; closeModal(); if (fn) fn(); break; }
+      case 'add-row': { const r = $('#ex-rows'); r.insertAdjacentHTML('beforeend', exRow()); r.lastElementChild.querySelector('select').focus(); break; }
+      case 'remove-row': { const r = $('#ex-rows'); if (r.children.length > 1) el.closest('.ex-row').remove(); else el.closest('.ex-row').querySelectorAll('input,select').forEach(i => { i.value = ''; }); break; }
+      case 'export': exportData(); break;
+      case 'import': $('#import-file').click(); break;
+    }
+  });
+  document.addEventListener('keydown', ev => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('region')) { ev.preventDefault(); ui.part = ev.target.dataset.part; render(); }
+  });
+  let qTimer = null;
+  document.addEventListener('input', ev => {
+    const f = ev.target.dataset && ev.target.dataset.filter; if (f !== 'q') return;
+    ui.q = ev.target.value; clearTimeout(qTimer); qTimer = setTimeout(render, 120);
+  });
+  document.addEventListener('change', ev => {
+    const f = ev.target.dataset && ev.target.dataset.filter; if (!f || f === 'q') return;
+    if (f === 'metric') ui.metric[ev.target.dataset.id] = ev.target.value; else ui[f] = ev.target.value;
+    render();
+  });
+  modal.addEventListener('close', () => { confirmFn = null; });
+
+  async function seedLibrary() {
+    const now = new Date().toISOString();
+    toast('Cargando biblioteca…');
+    for (const [name, parts, category, equipment, dose, description, cues] of STARTER) {
+      await put('exercises', { id: uid(), name, parts, category, equipment, dose, description, cues, createdAt: now, updatedAt: now });
+    }
+    toast('Biblioteca básica cargada: ' + STARTER.length + ' ejercicios');
+  }
+
+  /* ---------- Copia de seguridad ---------- */
+  async function exportData() {
+    const payload = JSON.stringify({ app: 'kinesis', version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+    const filename = 'kinesis-copia-' + todayISO() + '.json';
+    if (downloads) {
+      try { const r = await downloads.save({ filename, data: new Blob([payload], { type: 'application/json' }) }); if (r && r.status === 'saved') toast('Copia exportada'); }
+      catch (e) { toast('No se pudo exportar la copia en esta vista.'); }
+      return;
+    }
+    try {
+      const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000); toast('Copia exportada');
+    } catch (e) { toast('No se pudo exportar la copia.'); }
+  }
+  $('#import-file').addEventListener('change', async ev => {
+    const file = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!file) return;
+    try {
+      const o = JSON.parse(await file.text()); const src = o.data || o; let n = 0;
+      for (const col of COLS) { for (const [k, v] of Object.entries(src[col] || {})) { if (v && typeof v === 'object' && /^[A-Za-z0-9_\-.~:@+]+$/.test(k)) { await put(col, Object.assign({}, v, { id: k })); n++; } } }
+      toast(n ? 'Importados ' + n + ' registros' : 'El archivo no contiene registros.');
+    } catch (e) { toast('El archivo no es una copia válida de Kinesis.'); }
+  });
+
+  /* ---------- Toast ---------- */
+  let tTimer = null;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+
+  /* ---------- Inicio ---------- */
+  function fromHash() { const h = (location.hash || '').slice(1); if (VIEWS.some(v => v[0] === h)) ui.view = h; }
+  window.addEventListener('hashchange', () => { fromHash(); ui.clientId = null; render(); });
+  fromHash();
+  render();
+  initStore();
+})();
+</script>
+
+</body>
+</html>
